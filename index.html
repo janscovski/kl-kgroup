@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Clickable KL OOH Retreat Map — Pro Interactive</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<style>
+:root{--paper:#fbf4e6;--cream:#f4e5c5;--gold:#b98b2e;--navy:#0b2d57;--ink:#292014;--muted:#806f51;}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#f3e6cc;color:var(--ink)}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;overflow:hidden}
+.sidebar{background:linear-gradient(180deg,#fff8e8,#ead7b5);border-right:3px solid var(--gold);padding:18px;overflow:auto}
+h1{margin:0;color:var(--navy);font-size:26px;line-height:1.02;text-transform:uppercase;letter-spacing:.6px}
+.sub{font-size:12px;color:var(--muted);margin:8px 0 14px;padding-bottom:10px;border-bottom:1px solid rgba(185,139,46,.65)}
+.panel{background:rgba(255,255,255,.48);border:1px solid rgba(185,139,46,.5);border-radius:17px;padding:12px;margin:0 0 12px;box-shadow:0 8px 24px rgba(67,42,10,.08)}
+.panel h3{margin:0 0 8px;color:var(--navy);font-size:16px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button,input,select{font-family:Georgia,'Times New Roman',serif}
+button{border:1px solid rgba(11,45,87,.18);background:#fff8e8;color:#271c10;border-radius:999px;padding:8px 10px;cursor:pointer;font-size:12px;transition:.15s}
+button:hover,button.active{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.16);border-color:var(--gold)}
+.primary{background:var(--navy);color:white;border-color:var(--navy)}
+.gold{background:var(--gold);color:white;border-color:var(--gold)}
+.search{width:100%;border:1px solid rgba(185,139,46,.8);border-radius:12px;padding:10px;background:#fffdf6;margin-bottom:8px;color:var(--ink)}
+.routeBtn{display:block;width:100%;border-radius:12px;text-align:left;margin:6px 0;padding:9px 10px}
+#map{height:100vh;width:100%;background:#ead9b9}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:29px;height:29px;border-radius:50%;color:white;border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:bold}
+.legendItem{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.dest{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:start;border:1px solid rgba(185,139,46,.38);border-radius:14px;padding:9px;margin:7px 0;background:rgba(255,255,255,.45);cursor:pointer;transition:.15s}
+.dest:hover{background:#fff8e8;transform:translateX(2px)}
+.dest.done{opacity:.58;background:rgba(205,220,184,.45)}
+.destName{font-weight:bold;color:var(--navy);font-size:13px;line-height:1.15}
+.destMeta{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.3}
+.check{width:20px;height:20px;border:1px solid var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;background:#fff8e8;color:#2f7d55}
+.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.stat{background:#fff8e8;border:1px solid rgba(185,139,46,.5);border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;color:var(--navy);font-size:17px}
+.stat span{font-size:10px;color:var(--muted)}
+.timeline{position:relative;margin-top:8px}
+.step{display:grid;grid-template-columns:24px 1fr;gap:8px;cursor:pointer;margin:8px 0}
+.num{height:24px;width:24px;border-radius:50%;background:var(--navy);color:white;display:flex;align-items:center;justify-content:center;font-size:12px}
+.stepCard{border-left:3px solid var(--gold);padding-left:9px}
+.stepTitle{color:var(--navy);font-weight:bold;font-size:13px}
+.stepMeta{font-size:11px;color:var(--muted)}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.pin span{transform:rotate(45deg);color:white;font-weight:bold;font-size:16px}
+.pulse{animation:pulse 1s infinite alternate}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.45);transform:rotate(-45deg) scale(1.12)}}
+.mapLabel{background:rgba(255,248,232,.95);border:1px solid rgba(185,139,46,.7);border-radius:8px;padding:3px 6px;color:var(--navy);font-weight:bold;font-size:11px;box-shadow:0 2px 9px rgba(0,0,0,.12);white-space:nowrap}
+.leaflet-popup-content-wrapper{border-radius:16px;background:#fff8e8;border:2px solid var(--gold)}
+.leaflet-popup-content{font-family:Georgia,'Times New Roman',serif;min-width:250px}
+.popTitle{font-size:17px;color:var(--navy);font-weight:bold;margin-bottom:4px}
+.chip{display:inline-block;color:white;border-radius:999px;padding:4px 8px;font-size:11px;margin:2px 0 6px}
+.popNote{font-size:13px;line-height:1.35;margin:4px 0}
+.popActions a{display:inline-block;text-decoration:none;color:var(--navy);background:#f7ead0;border:1px solid var(--gold);padding:6px 8px;border-radius:999px;font-size:11px;margin:5px 4px 0 0}
+.floatPanel{position:absolute;right:16px;top:16px;z-index:900;background:rgba(255,248,232,.92);border:2px solid var(--gold);border-radius:18px;padding:12px;min-width:260px;box-shadow:0 10px 30px rgba(0,0,0,.18);backdrop-filter:blur(5px)}
+.floatPanel h3{margin:0;color:var(--navy);font-size:16px}
+.detail{font-size:12px;color:var(--muted);line-height:1.35;margin-top:5px}
+.miniLeg{font-size:11px;max-height:160px;overflow:auto;margin-top:6px}
+.leaflet-control-layers{font-family:Georgia,'Times New Roman',serif;background:#fff8e8!important;border:1px solid var(--gold)!important}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto;overflow:visible}.sidebar{height:auto;max-height:none}#map{height:75vh}.floatPanel{position:static;border-radius:0;border-left:0;border-right:0}}
+
+/* --- Jan mobile responsive upgrade --- */
+.leaflet-control-layers,
+.leaflet-control-layers-toggle,
+.leaflet-control-layers-expanded{
+  display:none!important;
+}
+
+@media(max-width:900px){
+  body{background:#f3e6cc;}
+  .app{
+    display:flex!important;
+    flex-direction:column!important;
+    height:auto!important;
+    min-height:100vh;
+    overflow:visible!important;
+  }
+  .sidebar{
+    order:1;
+    display:flex;
+    flex-direction:column;
+    padding:12px;
+    border-right:0!important;
+    border-bottom:3px solid var(--gold);
+  }
+  .sidebar h1{font-size:21px;}
+  .sub{font-size:11px;margin-bottom:8px;}
+  #map{
+    height:62vh!important;
+    min-height:430px;
+  }
+  main{order:2;}
+  .panel{
+    border-radius:14px;
+    padding:10px;
+    margin-bottom:9px;
+  }
+  .panel.route-player{order:-10;}
+  .panel.route-timeline{order:-9;}
+  .panel.search-action{order:-8;}
+  .panel.category-filter{order:-7;}
+  .panel.legend-panel{order:20;}
+  .panel.destination-checklist{order:10;}
+  .routeBtn{
+    font-size:12px;
+    padding:10px;
+  }
+  .statGrid{grid-template-columns:repeat(3,1fr);}
+  .dest{grid-template-columns:30px 1fr auto;padding:8px;margin:6px 0;}
+  button{font-size:11px;padding:8px 9px;}
+}
+
+@media(max-width:520px){
+  #map{height:58vh!important;min-height:360px;}
+  .sidebar{padding:10px;}
+  .sidebar h1{font-size:18px;}
+  .panel h3{font-size:14px;}
+  .stat b{font-size:14px;}
+  .stat span{font-size:9px;}
+  .row button{flex:1 1 auto;}
+  .leaflet-popup-content{min-width:210px!important;}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<h1>Kuala Lumpur —<br>Le Grand OOH Retreat Map</h1>
+<div class="sub">Interactive Field Guide · Future of OOH · 7–9 June 2026</div>
+
+<div class="panel route-player">
+<h3>Route Player</h3>
+<div id="routeButtons"></div>
+<div class="statGrid">
+<div class="stat"><b id="statStops">18</b><span>visible stops</span></div>
+<div class="stat"><b id="statKm">—</b><span>route km</span></div>
+<div class="stat"><b id="statDone">0</b><span>visited</span></div>
+</div>
+<div class="row" style="margin-top:8px">
+<button class="gold" onclick="prevStep()">Prev Step</button>
+<button class="gold" onclick="nextStep()">Next Step</button>
+<button onclick="clearRoute()">Clear Route</button>
+</div>
+</div>
+
+
+
+<div class="panel route-timeline">
+<h3>Route Timeline</h3>
+<div id="timeline" class="timeline"><div class="destMeta">Pick a day route above.</div></div>
+</div>
+
+
+
+<div class="panel search-action">
+<h3>Search & Action</h3>
+<input id="search" class="search" placeholder="Search: KLCC, TRX, kopi, makan..." oninput="applySearch()"/>
+<div class="row">
+<button class="primary" onclick="showAll()">Show All</button>
+<button onclick="toggleLabels()">Toggle Labels</button>
+<button onclick="locateMe()">My Location</button>
+<button onclick="clearVisited()">Clear Checklist</button>
+</div>
+</div>
+
+
+
+<div class="panel category-filter">
+<h3>Category Filter</h3>
+<div id="catButtons" class="row"></div>
+</div>
+
+
+
+<div class="panel legend-panel">
+<h3>LÉGENDE</h3>
+<div id="legend"></div>
+</div>
+
+
+</aside>
+
+<main style="position:relative">
+<div id="map"></div>
+</main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const destinations = [{"id": "klia2", "name": "KLIA Terminal 2", "short": "KLIA T2", "cat": "Airport", "lat": 2.7456, "lng": 101.7099, "day": ["Day 1", "Day 3"], "time": "08:05 arrival / 18:00 transfer", "duration": "Transfer", "note": "Arrival point and final airport transfer. Group size: 20 pax.", "tip": "Use this as the first and last route anchor."}, {"id": "grandhyatt", "name": "Grand Hyatt Kuala Lumpur", "short": "Grand Hyatt", "cat": "Hotel / Basecamp", "lat": 3.1538, "lng": 101.711, "day": ["Day 1", "Day 2", "Day 3"], "time": "Basecamp", "duration": "Main hub", "note": "Central basecamp near KLCC, Pavilion, Bukit Bintang and TRX.", "tip": "Best meeting point before and after each field visit."}, {"id": "petronas", "name": "Petronas Twin Towers / KLCC", "short": "KLCC", "cat": "Studi Banding OOH", "lat": 3.1579, "lng": 101.7117, "day": ["Day 1"], "time": "10:30–11:30", "duration": "60 min", "note": "Hero landmark and premium city canvas area. Observe landmark visibility, tourist flow and premium brand association.", "tip": "Study: iconic landmark + footfall + photo behaviour."}, {"id": "suriaklcc", "name": "Suria KLCC", "short": "Suria KLCC", "cat": "Studi Banding OOH", "lat": 3.1573, "lng": 101.712, "day": ["Day 1"], "time": "11:30–12:15", "duration": "45 min", "note": "Retail destination inside KLCC area. Observe mall entry/exit flow and indoor-outdoor transition.", "tip": "Good for audience journey mapping."}, {"id": "bacha", "name": "Bacha Coffee KLCC", "short": "Bacha Coffee", "cat": "Kopi", "lat": 3.157, "lng": 101.7126, "day": ["Day 1", "Day 2"], "time": "Coffee break", "duration": "30–45 min", "note": "Premium coffee stop near KLCC for break or casual meeting.", "tip": "Use as soft break after KLCC study."}, {"id": "klccpark", "name": "KLCC Park", "short": "KLCC Park", "cat": "Lari Pagi", "lat": 3.1554, "lng": 101.715, "day": ["Day 2"], "time": "06:30–07:30", "duration": "45–60 min", "note": "Morning run / walk route near hotel with skyline view.", "tip": "Best for easy morning route before hotel agenda."}, {"id": "pavilion", "name": "Pavilion & Starhill", "short": "Pavilion", "cat": "Studi Banding OOH", "lat": 3.1488, "lng": 101.7139, "day": ["Day 1"], "time": "14:00–15:00", "duration": "60 min", "note": "Premium retail corridor. Observe LED placements, retail frontage, screen visibility and crowd movement.", "tip": "Focus on luxury retail OOH context."}, {"id": "lot10", "name": "Lot 10 — The Cube", "short": "Lot 10 Cube", "cat": "Studi Banding OOH", "lat": 3.1467, "lng": 101.7119, "day": ["Day 1"], "time": "15:00–15:45", "duration": "45 min", "note": "Digital OOH checkpoint. Study 3D cube screen viewing angle, dwell time and creative impact.", "tip": "Compare 3D content readability from different approach angles."}, {"id": "bukitbintangmrt", "name": "Bukit Bintang MRT Station", "short": "Bukit Bintang MRT", "cat": "Transport", "lat": 3.146, "lng": 101.7113, "day": ["Day 1"], "time": "Transit checkpoint", "duration": "15 min", "note": "Transport node connecting pedestrian traffic around Bukit Bintang, Pavilion, Lot 10 and Jalan Alor.", "tip": "Map the pedestrian flow from station to retail / F&B."}, {"id": "madamkwans", "name": "Madam Kwan's Pavilion", "short": "Madam Kwan's", "cat": "Makan", "lat": 3.149, "lng": 101.7137, "day": ["Day 1"], "time": "Lunch option", "duration": "60–90 min", "note": "Lunch option around Pavilion / Bukit Bintang.", "tip": "Practical lunch for group near the OOH route."}, {"id": "jalanalor", "name": "Jalan Alor", "short": "Jalan Alor", "cat": "Makan", "lat": 3.1452, "lng": 101.7089, "day": ["Day 1"], "time": "Evening", "duration": "90 min", "note": "Street food dinner option. Good for casual group culinary experience after Bukit Bintang OOH study.", "tip": "Best for informal group dinner."}, {"id": "marinis", "name": "Marini's on 57", "short": "Marini's", "cat": "Makan", "lat": 3.1575, "lng": 101.7116, "day": ["Day 2"], "time": "Dinner option", "duration": "90–120 min", "note": "Premium dinner / rooftop option with KLCC view. Good for executive dining.", "tip": "Premium dinner with strong KL skyline context."}, {"id": "mesa", "name": "Mesa on 51", "short": "Mesa on 51", "cat": "Makan", "lat": 3.1539, "lng": 101.7111, "day": ["Day 2"], "time": "Dinner option", "duration": "90–120 min", "note": "Rooftop dining option around Grand Hyatt / KLCC zone.", "tip": "Good if agenda stays close to hotel."}, {"id": "pelita", "name": "Nasi Kandar Pelita", "short": "Pelita", "cat": "Kopi", "lat": 3.1594, "lng": 101.7183, "day": ["Day 2"], "time": "Flexible", "duration": "45–60 min", "note": "Casual local food/coffee-style stop. Useful as late-night or flexible group option.", "tip": "Good flexible backup stop."}, {"id": "trx", "name": "The Exchange TRX", "short": "Exchange TRX", "cat": "Studi Banding OOH", "lat": 3.1427, "lng": 101.718, "day": ["Day 3"], "time": "10:00–11:30", "duration": "90 min", "note": "Modern integrated development and retail destination. Study premium new urban flow, façade opportunities and brand environment.", "tip": "Compare new district audience behaviour vs Bukit Bintang."}, {"id": "trxstation", "name": "TRX Station", "short": "TRX Station", "cat": "Transport", "lat": 3.1424, "lng": 101.7184, "day": ["Day 3"], "time": "Transit checkpoint", "duration": "15 min", "note": "Transport access point for TRX area. Useful to understand movement from station to mall and surrounding development.", "tip": "Trace station-to-mall journey."}, {"id": "immersify", "name": "Immersify KL", "short": "Immersify KL", "cat": "Studi Banding OOH", "lat": 3.1409, "lng": 101.721, "day": ["Day 3"], "time": "12:00–13:00", "duration": "60 min", "note": "Immersive / projection experience checkpoint for creative technology inspiration.", "tip": "Study immersive storytelling, projection, and spatial experience."}, {"id": "jogging", "name": "Bukit Bintang jogging route", "short": "BB Jog Route", "cat": "Lari Pagi", "lat": 3.1478, "lng": 101.7124, "day": ["Day 2"], "time": "06:30–07:15", "duration": "45 min", "note": "Urban morning walk/jog route around Bukit Bintang. Better for a short route and city observation.", "tip": "Alternative morning route if staying around Bukit Bintang."}];
+const cats = {"Hotel / Basecamp": {"color": "#0b2d57", "icon": "★"}, "Transport": {"color": "#2f7d55", "icon": "🚆"}, "Makan": {"color": "#b84b32", "icon": "🍴"}, "Kopi": {"color": "#8a5a2b", "icon": "☕"}, "Lari Pagi": {"color": "#8aa36b", "icon": "👟"}, "Studi Banding OOH": {"color": "#c89b2c", "icon": "▣"}, "Airport": {"color": "#4d6f91", "icon": "✈"}};
+const routes = {"Day 1 — Arrival + KLCC / Bukit Bintang Loop": ["klia2", "grandhyatt", "petronas", "suriaklcc", "bacha", "madamkwans", "pavilion", "lot10", "bukitbintangmrt", "jalanalor", "grandhyatt"], "Day 2 — Hotel Agenda + Optional Evening": ["grandhyatt", "klccpark", "bacha", "pelita", "marinis", "mesa", "grandhyatt"], "Day 3 — TRX / Immersive + Airport": ["grandhyatt", "trx", "trxstation", "immersify", "klia2"]};
+const routeStats = {"Day 1 — Arrival + KLCC / Bukit Bintang Loop": {"total_km": 48.62, "legs": [{"from": "KLIA T2", "to": "Grand Hyatt", "km": 45.39}, {"from": "Grand Hyatt", "to": "KLCC", "km": 0.46}, {"from": "KLCC", "to": "Suria KLCC", "km": 0.07}, {"from": "Suria KLCC", "to": "Bacha Coffee", "km": 0.07}, {"from": "Bacha Coffee", "to": "Madam Kwan's", "km": 0.9}, {"from": "Madam Kwan's", "to": "Pavilion", "km": 0.03}, {"from": "Pavilion", "to": "Lot 10 Cube", "km": 0.32}, {"from": "Lot 10 Cube", "to": "Bukit Bintang MRT", "km": 0.1}, {"from": "Bukit Bintang MRT", "to": "Jalan Alor", "km": 0.28}, {"from": "Jalan Alor", "to": "Grand Hyatt", "km": 0.98}]}, "Day 2 — Hotel Agenda + Optional Evening": {"total_km": 2.68, "legs": [{"from": "Grand Hyatt", "to": "KLCC Park", "km": 0.48}, {"from": "KLCC Park", "to": "Bacha Coffee", "km": 0.32}, {"from": "Bacha Coffee", "to": "Pelita", "km": 0.69}, {"from": "Pelita", "to": "Marini's", "km": 0.77}, {"from": "Marini's", "to": "Mesa on 51", "km": 0.4}, {"from": "Mesa on 51", "to": "Grand Hyatt", "km": 0.02}]}, "Day 3 — TRX / Immersive + Airport": {"total_km": 45.82, "legs": [{"from": "Grand Hyatt", "to": "Exchange TRX", "km": 1.46}, {"from": "Exchange TRX", "to": "TRX Station", "km": 0.06}, {"from": "TRX Station", "to": "Immersify KL", "km": 0.33}, {"from": "Immersify KL", "to": "KLIA T2", "km": 43.97}]}};
+const byId = Object.fromEntries(destinations.map(d => [d.id,d]));
+let activeCat = null, activeRoute = null, stepIndex = -1, routeLayer = null, labelsVisible = false;
+let markers = {}, labels = {}, clusterGroups = {}, layerControl = null;
+let visibleIds = new Set(destinations.map(d=>d.id));
+let visited = JSON.parse(localStorage.getItem('klVisited') || '{}');
+
+const map = L.map('map', {zoomControl:true, scrollWheelZoom:true}).setView([3.151,101.713],14);
+const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'});
+const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom:17, attribution:'&copy; OpenTopoMap'});
+const light = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {maxZoom:19, attribution:'&copy; CARTO / OSM'});
+streets.addTo(map);
+
+function pinIcon(d, pulse=false){
+ const c=cats[d.cat];
+ return L.divIcon({className:'',html:`<div class="pin ${pulse?'pulse':''}" style="background:${c.color}"><span>${c.icon}</span></div>`,iconSize:[34,34],iconAnchor:[17,34],popupAnchor:[0,-31]});
+}
+function gm(d){return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.name+' Kuala Lumpur')}`;}
+function popup(d){
+ const c=cats[d.cat];
+ return `<div class="popTitle">${d.name}</div>
+ <span class="chip" style="background:${c.color}">${c.icon} ${d.cat}</span>
+ <div class="popNote"><b>${d.time}</b> · ${d.duration}</div>
+ <div class="popNote">${d.note}</div>
+ <div class="popNote"><b>Field note:</b> ${d.tip}</div>
+ <div class="popActions">
+ <a href="${gm(d)}" target="_blank">Open Google Maps</a>
+ <a href="#" onclick="markVisited('${d.id}');return false;">Mark Visited</a>
+ <a href="#" onclick="copyText('${d.name.replaceAll("'","\\'")}');return false;">Copy Name</a>
+ </div>`;
+}
+
+function initLayers(){
+ Object.keys(cats).forEach(cat=>{
+   clusterGroups[cat]=L.markerClusterGroup();
+ });
+ destinations.forEach(d=>{
+   const m=L.marker([d.lat,d.lng],{icon:pinIcon(d)}).bindPopup(popup(d)).on('click',()=>selectDest(d.id));
+   markers[d.id]=m;
+   clusterGroups[d.cat].addLayer(m);
+   labels[d.id]=L.marker([d.lat,d.lng],{icon:L.divIcon({className:'mapLabel',html:d.short,iconSize:null}),interactive:false,zIndexOffset:-600});
+ });
+ Object.values(clusterGroups).forEach(g=>g.addTo(map));
+ layerControl = null;
+}
+
+function renderCats(){
+ document.getElementById('catButtons').innerHTML = Object.keys(cats).map(cat=>`<button id="cat-${cat}" onclick="filterCat('${cat}')">${cats[cat].icon} ${cat}</button>`).join('');
+}
+function renderRoutes(){
+ document.getElementById('routeButtons').innerHTML = Object.keys(routes).map(r=>`<button class="routeBtn" onclick="drawRoute('${r}')">${r}</button>`).join('');
+}
+function renderLegend(){
+ document.getElementById('legend').innerHTML = Object.entries(cats).map(([k,c])=>`<div class="legendItem"><span class="badge" style="background:${c.color}">${c.icon}</span><b>${k}</b></div>`).join('');
+}
+function visibleDestinations(){
+ const q=document.getElementById('search').value.trim().toLowerCase();
+ return destinations.filter(d => (!activeCat || d.cat===activeCat) && (!q || (d.name+' '+d.cat+' '+d.note+' '+d.tip+' '+d.day.join(' ')).toLowerCase().includes(q)));
+}
+function renderList(){
+ const arr=visibleDestinations();
+ visibleIds = new Set(arr.map(d=>d.id));
+ document.getElementById('list').innerHTML = arr.map(d=>{
+   const c=cats[d.cat], done=visited[d.id];
+   return `<div class="dest ${done?'done':''}" onclick="selectDest('${d.id}')">
+     <span class="badge" style="background:${c.color}">${c.icon}</span>
+     <div><div class="destName">${d.name}</div><div class="destMeta">${d.cat} · ${d.time} · ${d.day.join(', ')}</div></div>
+     <div class="check" onclick="event.stopPropagation();markVisited('${d.id}')">${done?'✓':''}</div>
+   </div>`;
+ }).join('');
+ document.getElementById('statStops').textContent = arr.length;
+ document.getElementById('statDone').textContent = Object.values(visited).filter(Boolean).length;
+}
+function refreshMarkers(){
+ Object.values(clusterGroups).forEach(g=>{g.clearLayers(); if(map.hasLayer(g)) map.removeLayer(g);});
+ visibleDestinations().forEach(d=>clusterGroups[d.cat].addLayer(markers[d.id]));
+ Object.entries(clusterGroups).forEach(([cat,g])=>{ if(!activeCat || cat===activeCat) g.addTo(map); });
+ if(labelsVisible) refreshLabels();
+}
+function filterCat(cat){
+ activeCat = activeCat===cat ? null : cat;
+ document.querySelectorAll('#catButtons button').forEach(b=>b.classList.remove('active'));
+ if(activeCat) document.getElementById('cat-'+cat).classList.add('active');
+ refreshMarkers(); renderList(); fitVisible();
+}
+function applySearch(){ refreshMarkers(); renderList(); }
+function showAll(){activeCat=null;document.getElementById('search').value='';document.querySelectorAll('#catButtons button').forEach(b=>b.classList.remove('active'));clearRoute(false);refreshMarkers();renderList();map.setView([3.151,101.713],14)}
+function fitVisible(){
+ const arr=visibleDestinations();
+ if(arr.length) map.fitBounds(arr.map(d=>[d.lat,d.lng]),{padding:[60,60]});
+}
+function selectDest(id){
+ const d=byId[id]; if(!d) return;
+ markers[id].setIcon(pinIcon(d,true));
+ setTimeout(()=>markers[id].setIcon(pinIcon(d,false)),1600);
+ if(!map.hasLayer(markers[id])) markers[id].addTo(map);
+ map.setView([d.lat,d.lng],16,{animate:true});
+ markers[id].openPopup();
+}
+function drawRoute(name){
+ activeRoute=name; stepIndex=-1; clearRoute(false);
+ const ids=routes[name], pts=ids.map(id=>[byId[id].lat,byId[id].lng]);
+ routeLayer=L.polyline(pts,{color:'#0b2d57',weight:5,opacity:.82,dashArray:'9,8'}).addTo(map);
+ ids.forEach((id,i)=>markers[id].bindTooltip(`${i+1}. ${byId[id].short}`,{permanent:false,direction:'top'}));
+ map.fitBounds(routeLayer.getBounds(),{padding:[70,70]});
+ document.getElementById('statKm').textContent = routeStats[name].total_km;
+ renderTimeline(name);
+ nextStep();
+}
+function renderTimeline(name){
+ const ids=routes[name];
+ const stats=routeStats[name];
+ let legs='';
+ stats.legs.forEach(l=>legs+=`<div class="destMeta">→ ${l.from} to ${l.to}: ${l.km} km</div>`);
+ document.getElementById('timeline').innerHTML = ids.map((id,i)=>{
+   const d=byId[id];
+   return `<div class="step" onclick="goStep(${i})">
+     <div class="num">${i+1}</div>
+     <div class="stepCard"><div class="stepTitle">${d.short}</div><div class="stepMeta">${d.time} · ${d.duration}</div></div>
+   </div>`;
+ }).join('') + `<hr style="border:none;border-top:1px solid rgba(185,139,46,.5)"><div class="destMeta"><b>Total route estimate:</b> ${stats.total_km} km straight-line reference</div>${legs}`;
+}
+function goStep(i){ if(!activeRoute)return; stepIndex=i; selectDest(routes[activeRoute][i]); }
+function nextStep(){ if(!activeRoute)return; stepIndex=(stepIndex+1)%routes[activeRoute].length; goStep(stepIndex); }
+function prevStep(){ if(!activeRoute)return; stepIndex=(stepIndex-1+routes[activeRoute].length)%routes[activeRoute].length; goStep(stepIndex); }
+function clearRoute(resetKm=true){ if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}; activeRoute=null; stepIndex=-1; if(resetKm)document.getElementById('statKm').textContent='—'; document.getElementById('timeline').innerHTML='<div class="destMeta">Pick a day route above.</div>'; }
+function markVisited(id){ visited[id]=!visited[id]; localStorage.setItem('klVisited',JSON.stringify(visited)); renderList(); document.getElementById('statDone').textContent=Object.values(visited).filter(Boolean).length; }
+function clearVisited(){ visited={}; localStorage.removeItem('klVisited'); renderList(); }
+function copyText(t){ navigator.clipboard.writeText(t); alert('Copied: '+t); }
+function refreshLabels(){ Object.values(labels).forEach(l=>map.removeLayer(l)); if(labelsVisible) visibleDestinations().forEach(d=>labels[d.id].addTo(map)); }
+function toggleLabels(){ labelsVisible=!labelsVisible; refreshLabels(); }
+function locateMe(){ map.locate({setView:true,maxZoom:16}); }
+map.on('locationfound', e=>{L.circleMarker(e.latlng,{radius:8,color:'#0b2d57',fillColor:'#0b2d57',fillOpacity:.6}).addTo(map).bindPopup('You are here').openPopup();});
+map.on('locationerror', ()=>alert('Location permission not available.'));
+initLayers(); renderCats(); renderRoutes(); renderLegend(); renderList(); setTimeout(()=>map.setView([3.151,101.713],14), 300);
+</script>
+</body>
+</html>
